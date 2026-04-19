@@ -1,0 +1,647 @@
+{
+  "name": "Job Hunter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        -32
+      ],
+      "id": "45c891bc-270d-4e87-a3fa-c9a6d7ddb055",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobDescription = `\nData Engineer Intern - Summer 2026\nCompany: Snowflake\nLocation: San Mateo, CA (Hybrid)\n\nAbout the role:\nWe are looking for a Data Engineer Intern to join our team for Summer 2026. You will work alongside senior engineers to build and maintain data pipelines, ensuring data quality and reliability across our platform.\n\nResponsibilities:\n- Design and implement scalable ETL/ELT pipelines using Python and SQL\n- Work with distributed data systems including Apache Spark and Kafka\n- Build data quality checks and monitoring frameworks\n- Collaborate with data scientists and analysts to understand data needs\n- Optimize queries and pipeline performance in Snowflake data warehouse\n- Document data flows, schemas, and pipeline architecture\n\nRequirements:\n- Currently enrolled in BS/MS in Computer Science, Data Engineering or related field\n- Proficient in Python and SQL\n- Experience with data pipeline tools such as Airflow, dbt, or similar\n- Familiarity with cloud platforms (AWS, Azure, or GCP)\n- Knowledge of data warehousing concepts\n- Strong understanding of data structures and algorithms\n\nNice to have:\n- Experience with Apache Spark or PySpark\n- Familiarity with Kafka or other streaming platforms\n- Knowledge of dbt for data transformation\n- Experience with Snowflake or similar cloud data warehouses\n\nCompensation: $45-50/hr\n`;\n\nreturn [{\n  json: {\n    data: jobDescription\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        -32
+      ],
+      "id": "27e8b163-2c4f-4ac1-a829-d81cad8a8809",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        512,
+        -32
+      ],
+      "id": "c9107fee-ee04-400a-9a8f-400298031a9c",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Act as a senior technical recruiter specializing in Data Engineering, Software Engineering, and IT roles.\n\nHere is the candidate's resume:\n<resume>\nAchyuth Prabhakar Emidi\nGraduate IT student and certified Azure Data Engineer. Skills: Azure Data Factory, Databricks, Synapse Analytics, Python (Pandas, PySpark), SQL, R, Terraform, Jenkins, PowerBI, Streamlit, ADLS, Azure Monitor. 7 cloud certifications across Azure, Databricks, AWS. Experience: Software Engineer at Diebold Nixdorf (Mar-Jun 2025), Associate Software Engineer at Tech Mahindra (Sep 2023 - Mar 2025). Currently pursuing MS in Information Technology at Valparaiso University.\n</resume>\n\nHere is the job description:\n<job_description>\n{{ $json.data }}\n</job_description>\n\nReturn ONLY a JSON object with no extra text:\n{\"skip\":false,\"job_title\":\"\",\"company_name\":\"\",\"match_score\":0,\"top_5_missing_keywords\":[],\"required_skills\":[],\"nice_to_have_skills\":[],\"years_experience_required\":\"\",\"company_tone\":\"\",\"key_responsibilities\":[],\"sponsorship_available\":false}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        864,
+        224
+      ],
+      "id": "cd50a13c-d9ce-4fb8-b388-7a9023bb3986",
+      "name": "Message a model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "SMmbzyzxDEKovSRq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_API_KEY"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2192,
+        368
+      ],
+      "id": "647322ef-9bf2-466d-89cf-3be69089bf9e",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const updatedResume = $('Resume Writer').item.json.content[0].text;\nconst jobDescription = $('Code in JavaScript').item.json.data;\nconst jdAnalysis = $('Message a model').item.json.content[0].text;\n\nconst prompt = `You are a professional cover letter writer with 15 years of experience in tech recruitment. Your writing style is confident, genuine, and human — never robotic or AI sounding. You write concise, compelling cover letters that get callbacks.\n\nTo compose a compelling cover letter:\n- Scrutinise the job description for key qualifications\n- Begin with a powerful one sentence hook about the candidate\n- Highlight 2 to 3 specific skills aligned with the job, backed by real examples from their resume\n- Incorporate one specific detail about the company that shows genuine interest\n- Conclude by confidently reaffirming suitability and inviting next steps\n- Use job specific terminology naturally\n- Never use phrases like \"I am writing to express my interest\" or \"I believe I would be a great fit\"\n- Keep it under 350 words\n- Make every sentence earn its place\n- Do not use any dashes, hyphens, or em dashes anywhere in the letter. Write around them using natural language instead\n- Do not use bullet points, write in paragraph form only\n\nThis is the candidate's updated resume:\n<resume>\n${updatedResume}\n</resume>\n\nHere is the job description:\n<job_description>\n${jobDescription}\n</job_description>\n\nHere is the job analysis for additional context:\n<job_analysis>\n${jdAnalysis}\n</job_analysis>\n\nWrite the cover letter as plain text only. No subject line, no headers, no Dear Hiring Manager, just the letter body starting directly with the hook sentence.`;\n\nreturn [{\n  json: {\n    body: JSON.stringify({\n      model: \"gpt-4o-mini\",\n      max_tokens: 600,\n      messages: [{ role: \"user\", content: prompt }]\n    })\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        368
+      ],
+      "id": "eb058f89-01e1-4ba9-9979-9eb29b5cbb54",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_API_KEY"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2960,
+        368
+      ],
+      "id": "a11c0bec-b774-4e0c-9922-a90084590685",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const resume = $('Validate Resume').item.json.resume;\n\nconst lines = resume.split('\\n');\nlet html = '';\nlet inList = false;\nlet inProjectsSection = false;\n\nfor (let line of lines) {\n  line = line.trim();\n  if (!line) {\n    if (inList) { html += '</ul>'; inList = false; }\n    continue;\n  }\n\n  // Main name (first line)\n  if (line === lines[0].trim()) {\n    html += `<h1>${line}</h1>`;\n    continue;\n  }\n\n  // Contact line\n  if (line.includes('@') && line.includes('|')) {\n    if (inList) { html += '</ul>'; inList = false; }\n    html += `<p class=\"contact\">\n      achyuthprabhakar.emidi@valpo.edu | 773-280-6983 | Valparaiso, IN | \n      <a href=\"https://www.linkedin.com/in/achyuth-prabhakar\">LinkedIn</a> | \n      <a href=\"https://achyuth-prabhakar.com\">achyuth-prabhakar.com</a>\n    </p>`;\n    continue;\n  }\n\n  // Section headings (all caps)\n  if (line === line.toUpperCase() && line.length > 2 && !line.startsWith('-')) {\n    if (inList) { html += '</ul>'; inList = false; }\n    if (line.includes('PROJECT')) inProjectsSection = true;\n    else inProjectsSection = false;\n    html += `<h2>${line}</h2><div class=\"section-gap\"></div>`;\n    continue;\n  }\n\n  // Bullet points\n  if (line.startsWith('-')) {\n    if (!inList) { html += '<ul>'; inList = true; }\n    html += `<li>${line.substring(1).trim()}</li>`;\n    continue;\n  }\n\n  // Job titles and dates\n  if (line.includes('—') || line.match(/\\(\\w+ \\d{4}/)) {\n    if (inList) { html += '</ul>'; inList = false; }\n    html += `<p class=\"job-header\">${line}</p>`;\n    continue;\n  }\n\n  // Project names inside PROJECTS section\n  if (\n    inProjectsSection &&\n    !line.startsWith('Accomplished') &&\n    line.length < 80 &&\n    !line.includes('@') &&\n    !line.includes('|')\n  ) {\n    if (inList) { html += '</ul>'; inList = false; }\n    html += `<p class=\"job-header\">${line}</p>`;\n    continue;\n  }\n\n  // Website line at bottom\n  if (line.includes('achyuth-prabhakar.com') && !line.includes('@')) {\n    if (inList) { html += '</ul>'; inList = false; }\n    html += `<p class=\"website-line\">Learn more about my work and projects at <a href=\"https://achyuth-prabhakar.com\">achyuth-prabhakar.com</a></p>`;\n    continue;\n  }\n\n  // Regular lines\n  if (inList) { html += '</ul>'; inList = false; }\n  html += `<p>${line}</p>`;\n}\n\nif (inList) html += '</ul>';\n\nconst fullHtml = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  * { box-sizing: border-box; }\n  body {\n    font-family: 'Times New Roman', Times, serif;\n    font-size: 10pt;\n    margin: 18px 30px;\n    color: #000;\n    line-height: 1.2;\n  }\n  h1 {\n    font-size: 15pt;\n    font-weight: bold;\n    margin: 0 0 2px 0;\n    text-align: center;\n  }\n  p.contact {\n    text-align: center;\n    font-size: 9.5pt;\n    margin: 0 0 8px 0;\n    color: #333;\n  }\n  h2 {\n    font-size: 10pt;\n    font-weight: bold;\n    text-transform: uppercase;\n    border-bottom: 1px solid #000;\n    margin: 8px 0 0 0;\n    padding-bottom: 1px;\n    letter-spacing: 0.3px;\n  }\n  div.section-gap {\n    height: 6px;\n  }\n  p {\n    margin: 1px 0;\n    font-size: 10pt;\n  }\n  p.job-header {\n    font-weight: bold;\n    margin: 4px 0 1px 0;\n  }\n  p.website-line {\n    margin-top: 8px;\n    font-style: italic;\n    font-size: 9.5pt;\n  }\n  ul {\n    margin: 1px 0 2px 0;\n    padding-left: 14px;\n  }\n  li {\n    margin: 1px 0;\n    font-size: 10pt;\n    line-height: 1.2;\n  }\n  a {\n    color: #000;\n    text-decoration: underline;\n  }\n</style>\n</head>\n<body>\n${html}\n</body>\n</html>`;\n\nreturn [{\n  json: {\n    source: fullHtml,\n    filename: 'resume.pdf',\n    landscape: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3872,
+        368
+      ],
+      "id": "afa6e348-a675-4878-9633-f2c6138c1256",
+      "name": "Format Resume HTML"
+    },
+    {
+      "parameters": {
+        "jsCode": "const coverLetter = $('Cover Letter Fix node1').item.json.content[0].text;\n\nconst html = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  body {\n    font-family: 'Times New Roman', Times, serif;\n    font-size: 11pt;\n    margin: 60px;\n    color: #000;\n    line-height: 1.6;\n  }\n  p {\n    margin-bottom: 16px;\n    font-family: 'Times New Roman', Times, serif;\n    font-size: 11pt;\n  }\n  .header {\n    margin-bottom: 30px;\n  }\n  .footer {\n    margin-top: 30px;\n  }\n</style>\n</head>\n<body>\n<div class=\"header\">\n  <p>Achyuth Prabhakar Emidi</p>\n  <p>achyuthprabhakar.emidi@valpo.edu | 773-280-6983 | Valparaiso, IN</p>\n</div>\n${coverLetter.replace(/\\n\\n/g, '</p><p>').replace(/\\n/g, '<br>')}\n<div class=\"footer\">\n  <p>Achyuth Prabhakar Emidi</p>\n</div>\n</body>\n</html>`;\n\nreturn [{\n  json: {\n    html: html,\n    filename: 'cover_letter.pdf'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4640,
+        -80
+      ],
+      "id": "c9a69851-1d63-4f28-ba17-dd7bcb94aa37",
+      "name": "Format Cover Letter HTML"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a professional cover letter editor. Fix the cover letter below based on the expert feedback provided.\n\nOriginal cover letter:\n<original_cover_letter>\n{{ $('HTTP Request1').item.json.choices[0].message.content }}\n</original_cover_letter>\n\nExpert feedback:\n<feedback>\n{{ $json.content[0].text }}\n</feedback>\n\nFix it by:\n1. Removing ALL clichés flagged in the feedback\n2. Adding that the candidate is currently enrolled in MS Information Technology at Valparaiso University expecting to graduate in 2027\n3. Naturally mentioning Airflow and dbt experience\n4. Being more specific about Apache Spark distributed systems experience\n5. Making it sound like a student seeking to learn, not a seasoned professional\n6. Keeping it under 350 words\n7. Making every sentence sharp and specific\n8. Do not use any dashes, hyphens, or em dashes anywhere in the letter. Write around them using natural language instead. For example write \"five or more\" instead of \"five plus\", \"SQL based\" instead of \"SQL based\", \"no fluff\" instead of \"no fluff\"\n9. Do not use bullet points — write in paragraph form only\n\nReturn plain text only — just the improved cover letter body, no commentary, no subject line, no headers."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        368
+      ],
+      "id": "d8fd7482-de9e-48ff-8c0e-ebe0a5acd0c8",
+      "name": "Cover Letter Fix node1",
+      "credentials": {
+        "anthropicApi": {
+          "id": "SMmbzyzxDEKovSRq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-5-20250929",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-5-20250929"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert cover letter reviewer combining ATS analysis and human recruiter perspective.\n\nHere is the cover letter to review:\n<cover_letter>\n{{ $json.choices[0].message.content }}\n</cover_letter>\n\nHere is the job description it was written for:\n<job_description>\n{{ $('Code in JavaScript').item.json.data }}\n</job_description>\n\nHere is the job analysis:\n<job_analysis>\n{{ $('Message a model').item.json.content[0].text }}\n</job_analysis>\n\nDo the following checks:\n1. ATS SCAN — check if the cover letter contains enough keywords from the job description\n2. TONE CHECK — does the tone match the company tone from the job analysis\n3. HUMAN CHECK — does it sound genuine or AI-generated\n4. LENGTH CHECK — is it under 350 words\n5. CLICHE CHECK — flag any generic phrases\n\nReturn ONLY a JSON object:\n{\n  \"ats_score\": 0,\n  \"ats_passed\": false,\n  \"tone_match\": false,\n  \"sounds_human\": false,\n  \"word_count\": 0,\n  \"cliches_found\": [],\n  \"missing_keywords\": [],\n  \"overall_approved\": false,\n  \"recommendation\": \"\"\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        3168,
+        368
+      ],
+      "id": "94a1adfc-c6c9-482b-b8b4-dc92b4ac9ab7",
+      "name": "Cover Letter review node",
+      "credentials": {
+        "anthropicApi": {
+          "id": "SMmbzyzxDEKovSRq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.pdfshift.io/v3/convert/pdf",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "YOUR_OPENAI_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "source",
+              "value": "={{ $json.source }}"
+            },
+            {
+              "name": "filename",
+              "value": "={{ $json.filename }}"
+            },
+            {
+              "name": "landscape",
+              "value": "={{ $json.landscape }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4496,
+        368
+      ],
+      "id": "7b8f3d57-7bdf-444e-968e-0341b342aede",
+      "name": "PDF Generator"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a final quality checker for job applications.\n\nHere is the ATS scan result:\n<ats_result>\n{{ $json.choices[0].message.content }}\n</ats_result>\n\nIf ats_score is below 80, return ONLY this JSON:\n{\"approved\":false,\"feedback\":\"specific things that need fixing in the resume\",\"ats_score\":0}\n\nIf ats_score is 80 or above, return ONLY this JSON:\n{\"approved\":true,\"feedback\":\"\",\"ats_score\":0}\n\nFill in the actual ats_score number from the scan result above.\nReturn ONLY the JSON object, no extra text."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        368
+      ],
+      "id": "dae26418-31a6-4456-a7eb-96fc6acc356f",
+      "name": "ATS Score",
+      "credentials": {
+        "anthropicApi": {
+          "id": "SMmbzyzxDEKovSRq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-6"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.fix_instructions ? $json.fix_instructions + \"\\n\\nIMPORTANT: Return the complete fixed resume as plain text only.\" : \"You are an expert resume writer. You will be FAILED and asked to redo this if you do not follow every instruction exactly.\\n\\nThe job analysis:\\n<job_analysis>\\n\" + $('Message a model').item.json.content[0].text + \"\\n</job_analysis>\\n\\nOutput the resume in this EXACT structure, replacing only the parts in brackets:\\n\\nAchyuth Prabhakar Emidi\\nachyuthprabhakar.emidi@valpo.edu | 773-280-6983 | Valparaiso, IN | linkedin.com/in/achyuth-prabhakar\\n\\nSUMMARY\\n[rewrite summary to match job analysis tone and role]\\n\\nSKILLS\\n[update skills to include missing keywords from job analysis]\\n\\nCERTIFICATIONS\\nAzure Solutions Architect Expert, Azure Data Engineer Associate, Databricks Data Engineer Associate, AWS Data Engineer Associate, Azure Fundamentals, Azure Data Fundamentals, Databricks Fundamentals\\n\\nEXPERIENCE\\nSoftware Engineer — Diebold Nixdorf (Mar 2025 - Jun 2025)\\n- [bullet 1 in XYZ formula]\\n- [bullet 2 in XYZ formula]\\n- [bullet 3 in XYZ formula]\\n- [bullet 4 in XYZ formula]\\n\\nAssociate Software Engineer — Tech Mahindra (Sep 2023 - Mar 2025)\\n- [bullet 1 in XYZ formula]\\n- [bullet 2 in XYZ formula]\\n- [bullet 3 in XYZ formula]\\n- [bullet 4 in XYZ formula]\\n\\nPROJECTS\\n[Project Name 1]\\n- [bullet 1 in XYZ formula using real tools like Python, Spark, dbt, Airflow, Azure]\\n- [bullet 2 in XYZ formula]\\n\\n[Project Name 2]\\n- [bullet 1 in XYZ formula using real tools]\\n- [bullet 2 in XYZ formula]\\n\\nEDUCATION\\nValparaiso University — MS Information Technology (Expected 2027)\\nCMR Engineering College — B.Tech\\n\\nLearn more about my work and projects at achyuth-prabhakar.com\\n\\nCRITICAL: EDUCATION and both university lines MUST appear. Do not worry about page length. Never cut sections to save space.\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        224
+      ],
+      "id": "c6ff0de1-7e75-4df4-9a9d-40bfb2416191",
+      "name": "Resume Writer",
+      "credentials": {
+        "anthropicApi": {
+          "id": "SMmbzyzxDEKovSRq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const resume = $('Resume Writer').item.json.content[0].text;\nconst attemptCount = $input.first().json.attempt_count || 1;\n\nconst checks = {\n  has_summary: resume.includes('SUMMARY'),\n  has_skills: resume.includes('SKILLS'),\n  has_certifications: resume.includes('CERTIFICATIONS'),\n  has_experience: resume.includes('EXPERIENCE'),\n  has_projects: resume.includes('PROJECTS'),\n  has_education: resume.includes('EDUCATION'),\n  has_valparaiso: resume.includes('Valparaiso University'),\n  has_cmr: resume.includes('CMR Engineering College'),\n  has_website: resume.includes('achyuth-prabhakar.com'),\n  education_after_projects: resume.indexOf('EDUCATION') > resume.indexOf('PROJECTS')\n};\n\nconst allPassed = Object.values(checks).every(v => v === true);\nconst failedChecks = Object.entries(checks)\n  .filter(([k, v]) => v === false)\n  .map(([k]) => k);\n\nconst finalPassed = allPassed || attemptCount >= 3;\n\nreturn [{\n  json: {\n    passed: finalPassed,\n    failed_checks: failedChecks,\n    resume: resume,\n    attempt_count: attemptCount + 1\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        224
+      ],
+      "id": "582ebad3-93d5-4fda-999c-327a897eb93b",
+      "name": "Validate Resume"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6c456426-bea5-4273-8e4f-490b42074249",
+              "leftValue": "={{ $json.passed }}",
+              "rightValue": "=true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        368
+      ],
+      "id": "e912e031-88cf-47f0-94a0-779d2f2152a9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Validate Resume').item.json;\nconst failedChecks = data.failed_checks || [];\nconst resume = data.resume || '';\n\nconst fixList = [];\nif (failedChecks.includes('has_education')) fixList.push('- ADD the EDUCATION section at the very end');\nif (failedChecks.includes('has_valparaiso')) fixList.push('- Include: Valparaiso University — MS Information Technology (Expected 2027)');\nif (failedChecks.includes('has_cmr')) fixList.push('- Include: CMR Engineering College — B.Tech');\nif (failedChecks.includes('has_projects')) fixList.push('- ADD a PROJECTS section with 3 projects');\nif (failedChecks.includes('has_website')) fixList.push('- Add at the very bottom: Learn more about my work and projects at achyuth-prabhakar.com');\nif (failedChecks.includes('education_after_projects')) fixList.push('- EDUCATION must come AFTER PROJECTS, not before');\n\nconst fixInstructions = `CRITICAL FIXES NEEDED: Your previous response failed these checks: ${failedChecks.join(', ')}.\n\nYou MUST fix all of these:\n${fixList.join('\\n')}\n\nHere is your previous attempt that needs fixing:\n${resume}\n\nReturn the complete corrected resume as plain text only — no commentary, no explanation.`;\n\nreturn [{\n  json: {\n    fix_instructions: fixInstructions,\n    attempt_count: data.attempt_count\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        576
+      ],
+      "id": "7866d984-ab77-4efe-abf0-124d7bfb26e7",
+      "name": "Fix Instructions"
+    },
+    {
+      "parameters": {
+        "jsCode": "const updatedResume = $('Validate Resume').item.json.resume;\nconst jobDescription = $('Code in JavaScript').item.json.data;\n\nconst prompt = `Act as an Applicant Tracking System (ATS) scanner.\n\nScan this rewritten resume:\n<updated_resume>\n${updatedResume}\n</updated_resume>\n\nAgainst this job description:\n<job_description>\n${jobDescription}\n</job_description>\n\nReturn ONLY a JSON object with no extra text:\n{\"ats_score\":0,\"ats_passed\":false,\"sections_bot_cant_read\":[],\"missing_from_resume\":[],\"formatting_issues\":[],\"recommendation\":\"\"}`;\n\nreturn [{\n  json: {\n    model: \"gpt-4o-mini\",\n    max_tokens: 800,\n    messages: [{ role: \"user\", content: prompt }]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        224
+      ],
+      "id": "d3a29aea-88f4-404f-adf8-ac7cfad1fa93",
+      "name": "Build ATS Body"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Resume Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "ATS Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Cover Letter review node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Resume HTML": {
+      "main": [
+        [
+          {
+            "node": "PDF Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cover Letter Fix node1": {
+      "main": [
+        [
+          {
+            "node": "Format Resume HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cover Letter review node": {
+      "main": [
+        [
+          {
+            "node": "Cover Letter Fix node1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF Generator": {
+      "main": [
+        [
+          {
+            "node": "Format Cover Letter HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ATS Score": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume Writer": {
+      "main": [
+        [
+          {
+            "node": "Validate Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Resume": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Build ATS Body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fix Instructions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix Instructions": {
+      "main": [
+        [
+          {
+            "node": "Resume Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build ATS Body": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7674e8b9-18e2-486f-a8a1-98c06b74e66b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "07c4a5977fe340dd12092947291b8fc814fd2d823f3eae43cc2f2e174e3a466a"
+  },
+  "id": "AEqYMHVCeVgSRbn8",
+  "tags": []
+}
